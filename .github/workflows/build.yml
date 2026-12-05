@@ -11,12 +11,13 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Accept Android SDK Licenses & Install NDK 21
+      - name: Install clean Android SDK & NDK 21
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-28" "build-tools;28.0.3" "ndk;21.4.7075529"
-          echo "ndk.dir=$ANDROID_HOME/ndk/21.4.7075529" > local.properties
-          echo "sdk.dir=$ANDROID_HOME" >> local.properties
+          mkdir -p /home/runner/clean-sdk
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=/home/runner/clean-sdk --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --sdk_root=/home/runner/clean-sdk "platform-tools" "platforms;android-28" "build-tools;28.0.3" "ndk;21.4.7075529"
+          echo "sdk.dir=/home/runner/clean-sdk" > local.properties
+          echo "ndk.dir=/home/runner/clean-sdk/ndk/21.4.7075529" >> local.properties
       - name: Set up JDK 8 for Gradle 4.4
         uses: actions/setup-java@v4
         with:
@@ -25,6 +26,9 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew || true
       - name: Build Debug APK
+        env:
+          ANDROID_HOME: /home/runner/clean-sdk
+          ANDROID_SDK_ROOT: /home/runner/clean-sdk
         run: ./gradlew assembleDebug
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
