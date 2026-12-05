@@ -40,67 +40,24 @@ public class IodineVpnService extends VpnService implements Runnable {
 
     public static IodineVpnService instance = null;
 
-    /**
-     * long
-     */
     public static final String EXTRA_CONFIGURATION_ID = "configuration_id";
-    /**
-     * String
-     */
     public static final String EXTRA_ERROR_MESSAGE = "message";
 
-    /**
-     * Intent to connect to VPN Connection
-     * CONTROL_CONNECT(EXTRA_CONFIGURATION_ID)
-     */
-
     public static final String ACTION_CONTROL_CONNECT = "org.xapek.andiodine.IodineVpnService.CONTROL_CONNECT";
-    /**
-     * Intent to close the vpn connection
-     */
     public static final String ACTION_CONTROL_DISCONNECT = "org.xapek.andiodine.IodineVpnService.CONTROL_DISCONNECT";
-
-    /**
-     * Intent to request a new status update
-     */
     public static final String ACTION_CONTROL_UPDATE = "org.xapek.andiodine.IodineVpnService.CONTROL_UPDATE";
 
-    /**
-     * Broadcast Action: The tunnel service is idle. This Action contains no
-     * extras.
-     */
     public static final String ACTION_STATUS_IDLE = "org.xapek.andiodine.IodineVpnService.STATUS_IDLE";
-
-    /**
-     * Broadcast Action: The user sent CONTROL_CONNECT and the vpn service is
-     * trying to connect.
-     *
-     * @see #EXTRA_CONFIGURATION_ID
-     */
     public static final String ACTION_STATUS_CONNECT = "org.xapek.andiodine.IodineVpnService.STATUS_CONNECT";
-    /**
-     * Broadcast Action: The tunnel is connected
-     *
-     * @see #EXTRA_CONFIGURATION_ID
-     */
     public static final String ACTION_STATUS_CONNECTED = "org.xapek.andiodine.IodineVpnService.STATUS_CONNECTED";
-    /**
-     * Broadcast Action: The tunnel was disconnected
-     *
-     * @see #EXTRA_CONFIGURATION_ID
-     */
     public static final String ACTION_STATUS_DISCONNECT = "org.xapek.andiodine.IodineVpnService.STATUS_DISCONNECT";
-    /**
-     * Broadcast Action: An error occured
-     *
-     * @see #EXTRA_CONFIGURATION_ID
-     * @see #EXTRA_ERROR_MESSAGE
-     */
     public static final String ACTION_STATUS_ERROR = "org.xapek.andiodine.IodineVpnService.STATUS_ERROR";
 
     private Thread mThread;
     private ConfigDatabase configDatabase;
     private IodineConfiguration mConfiguration;
+    private Network mActiveNetwork;
+
     private final BroadcastReceiver broadcastReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -134,9 +91,7 @@ public class IodineVpnService extends VpnService implements Runnable {
     };
 
     private String currentActionStatus = ACTION_STATUS_IDLE;
-
     private Long currentConfigurationId = null;
-
     private String currentMessage = null;
 
     @Override
@@ -160,10 +115,10 @@ public class IodineVpnService extends VpnService implements Runnable {
     }
 
     private void shutdown() {
-    	if (mConfiguration != null)
-    		setStatus(ACTION_STATUS_DISCONNECT, mConfiguration.getId(), null);
-    	else
-    		setStatus(ACTION_STATUS_IDLE, null, null);
+        if (mConfiguration != null)
+            setStatus(ACTION_STATUS_DISCONNECT, mConfiguration.getId(), null);
+        else
+            setStatus(ACTION_STATUS_IDLE, null, null);
 
         if (mThread != null) {
             mThread.interrupt();
@@ -196,7 +151,7 @@ public class IodineVpnService extends VpnService implements Runnable {
     }
 
     private void sendStatus() {
-    	Log.d(TAG, "Send status: " + currentActionStatus);
+        Log.d(TAG, "Send status: " + currentActionStatus);
         if (currentActionStatus != null) {
             Intent intent = new Intent(currentActionStatus);
 
@@ -215,11 +170,18 @@ public class IodineVpnService extends VpnService implements Runnable {
     private Network getActiveNetwork() {
         ConnectivityManager cm =
                 (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return null;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Network net = cm.getActiveNetwork();
+            if (net != null) return net;
+        }
+
         NetworkInfo defaultNetworkInfo = cm.getActiveNetworkInfo();
         for (Network n : cm.getAllNetworks()) {
             NetworkInfo info = cm.getNetworkInfo(n);
-            if (info.getType() == defaultNetworkInfo.getType() &&
-                    info.getSubtype() == defaultNetworkInfo.getSubtype() &&
+            if (info != null && defaultNetworkInfo != null &&
+                    info.getType() == defaultNetworkInfo.getType() &&
                     info.isConnected()) {
                 return n;
             }
@@ -234,40 +196,45 @@ public class IodineVpnService extends VpnService implements Runnable {
             setStatus(ACTION_STATUS_CONNECT, mConfiguration.getId(), null);
 
             String tunnelNameserver = "";
+            mActiveNetwork = null;
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 ConnectivityManager cm =
                         (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-                Network activeNetwork = getActiveNetwork();
-                if (activeNetwork == null) {
+                mActiveNetwork = getActiveNetwork();
+                if (mActiveNetwork == null) {
                     String errorMessage = getString(R.string.vpnservice_error_no_active_network);
                     setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
                     Log.e(TAG, "No active network. Aborting...");
                     return;
                 }
-                LinkProperties prop = cm.getLinkProperties(activeNetwork);
-                List<InetAddress> servers = prop.getDnsServers();
-                for (InetAddress candidate : servers) {
-                    Log.d(TAG, "detected dns server: " + candidate);
-                    if (candidate instanceof Inet4Address) {
-                        tunnelNameserver = candidate.getHostAddress();
-                        break;
+                LinkProperties prop = cm.getLinkProperties(mActiveNetwork);
+                if (prop != null) {
+                    List<InetAddress> servers = prop.getDnsServers();
+                    for (InetAddress candidate : servers) {
+                        Log.d(TAG, "detected dns server: " + candidate);
+                        if (candidate instanceof Inet4Address) {
+                            tunnelNameserver = candidate.getHostAddress();
+                            break;
+                        }
                     }
                 }
             } else {
                 tunnelNameserver = IodineClient.getPropertyNetDns1();
             }
 
-            if (tunnelNameserver.isEmpty()) {
+            if (!"".equals(mConfiguration.getTunnelNameserver())) {
+                tunnelNameserver = mConfiguration.getTunnelNameserver();
+            }
+
+            if (tunnelNameserver == null || tunnelNameserver.isEmpty()) {
                 String errorMessage = getString(R.string.vpnservice_error_dns_detect_failed);
                 setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
                 Log.e(TAG, "No valid IPv4 name servers detected. Aborting...");
                 return;
             }
             Log.d(TAG, "using name server: " + tunnelNameserver);
-            if (!"".equals(mConfiguration.getTunnelNameserver())) {
-                tunnelNameserver = mConfiguration.getTunnelNameserver();
-            }
+
             String password = "";
             if (!"".equals(mConfiguration.getPassword())) {
                 password = mConfiguration.getPassword();
@@ -281,18 +248,15 @@ public class IodineVpnService extends VpnService implements Runnable {
             switch (ret) {
                 case 0:
                     Log.d(TAG, "Handshake successful");
-                    setStatus(ACTION_STATUS_CONNECTED, currentConfigurationId, null);
-                    runTunnel(); // this blocks until connection is closed
+                    runTunnel();
                     setStatus(ACTION_STATUS_IDLE, null, null);
                     break;
                 case 1:
                     if (errorMessage.equals(""))
                         errorMessage = getString(R.string.vpnservice_error_cant_open_dnssocket);
-                    // Fall through
                 case 2:
                     if (errorMessage.equals(""))
                         errorMessage = getString(R.string.vpnservice_error_handshake_failed);
-                    // fall through
                 default:
                     if (errorMessage.equals(""))
                         errorMessage = String.format(getString(R.string.vpnservice_error_unknown_error_code), ret);
@@ -302,7 +266,7 @@ public class IodineVpnService extends VpnService implements Runnable {
             }
         } catch (IllegalStateException e) {
             String errorMessage = "IllegalStateException";
-            if (e.getMessage().contains("Cannot create interface")) {
+            if (e.getMessage() != null && e.getMessage().contains("Cannot create interface")) {
                 errorMessage = getString(R.string.vpnservice_error_create_interface_string);
             } else {
                 e.printStackTrace();
@@ -321,8 +285,16 @@ public class IodineVpnService extends VpnService implements Runnable {
     }
 
     private void runTunnel() throws IodineVpnException {
+        int dnsFd = IodineClient.getDnsFd();
+        boolean protectedOk = protect(dnsFd);
+        Log.d(TAG, "Protected DNS socket fd=" + dnsFd + " result=" + protectedOk);
+
         Builder b = new Builder();
         b.setSession("Iodine VPN Service");
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1 && mActiveNetwork != null) {
+            b.setUnderlyingNetworks(new Network[]{mActiveNetwork});
+        }
 
         String ip = IodineClient.getIp();
         int netbits = IodineClient.getNetbits();
@@ -352,7 +324,6 @@ public class IodineVpnService extends VpnService implements Runnable {
         try {
             switch (mConfiguration.getNameserverMode()) {
                 case LEAVE_DEFAULT:
-                    // do nothing
                     break;
                 case SET_SERVER_TUNNEL_IP:
                     b.addDnsServer(IodineClient.getRemoteIp());
@@ -370,37 +341,38 @@ public class IodineVpnService extends VpnService implements Runnable {
         b.addAddress(hostAddress, netbits);
         if (mConfiguration.getDefaultRoute()) {
             Log.d(TAG, "Set default route");
-            b.addRoute("0.0.0.0", 0); // Default Route
+            b.addRoute("0.0.0.0", 0);
         }
         b.setMtu(mtu);
 
-		Log.d(TAG, "Build tunnel interface");
-		ParcelFileDescriptor parcelFD;
-		try {
-			parcelFD = b.establish();
-		} catch (Exception e) {
-			if (e.getMessage().contains("fwmark") || e.getMessage().contains("iptables")) {
-				throw new IodineVpnException(
-						"Error while creating interface, please check issue #9 at https://github.com/yvesf/andiodine/issues/9");
-			} else {
-				throw new IodineVpnException("Error while creating interface: "
-						+ e.getMessage());
-			}
-		}
-
-        protect(IodineClient.getDnsFd());
+        Log.d(TAG, "Build tunnel interface");
+        ParcelFileDescriptor parcelFD;
+        try {
+            parcelFD = b.establish();
+            if (parcelFD == null) {
+                throw new IodineVpnException("VpnService.Builder.establish() returned null (VPN permission revoked?)");
+            }
+        } catch (Exception e) {
+            String msg = e.getMessage() != null ? e.getMessage() : e.toString();
+            if (msg.contains("fwmark") || msg.contains("iptables")) {
+                throw new IodineVpnException(
+                        "Error while creating interface, please check issue #9 at github.com");
+            } else {
+                throw new IodineVpnException("Error while creating interface: " + msg);
+            }
+        }
 
         int tun_fd = parcelFD.detachFd();
 
         setStatus(ACTION_STATUS_CONNECTED, mConfiguration.getId(), null);
 
-		Log.d(TAG, "Tunnel active");
-		IodineClient.tunnel(tun_fd);
-		try {
-			ParcelFileDescriptor.adoptFd(tun_fd).close();
-		} catch (IOException e) {
-			throw new IodineVpnException(
-					"Failed to close fd after tunnel exited");
-		}
-	}
+        Log.d(TAG, "Tunnel active");
+        IodineClient.tunnel(tun_fd);
+        try {
+            ParcelFileDescriptor.adoptFd(tun_fd).close();
+        } catch (IOException e) {
+            throw new IodineVpnException(
+                    "Failed to close fd after tunnel exited");
+        }
+    }
 }
