@@ -1,6 +1,6 @@
 buildscript {
     repositories {
-        maven { url 'https://google.com' }
+        maven { url 'https://dl.google.com/dl/android/maven2/' }
         mavenCentral()
     }
 
@@ -11,7 +11,7 @@ buildscript {
 
 allprojects {
     repositories {
-        maven { url 'https://google.com' }
+        maven { url 'https://dl.google.com/dl/android/maven2/' }
         mavenCentral()
     }
 }
