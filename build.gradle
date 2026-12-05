@@ -1,17 +1,17 @@
 buildscript {
     repositories {
-        maven { url 'https://dl.google.com/dl/android/maven2/' }
+        google()
         mavenCentral()
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:2.3.3'
+        classpath 'com.android.tools.build:gradle:3.0.1'
     }
 }
 
 allprojects {
     repositories {
-        maven { url 'https://dl.google.com/dl/android/maven2/' }
+        google()
         mavenCentral()
     }
 }
@@ -19,25 +19,35 @@ allprojects {
 apply plugin: 'com.android.application'
 
 android {
-    compileSdkVersion 21
-    buildToolsVersion '25.0.3'
+    compileSdkVersion 28
+    buildToolsVersion '28.0.3'
+
+    defaultConfig {
+        minSdkVersion 14
+        targetSdkVersion 28
+    }
 
     sourceSets.main {
         jniLibs.srcDir 'libs'
     }
 
+    flavorDimensions "abi"
+
     productFlavors {
         arm {
+            dimension "abi"
             ndk {
                 abiFilters "armeabi-v7a", "arm64-v8a"
             }
         }
         x86 {
+            dimension "abi"
             ndk {
                 abiFilters "x86", "x86_64"
             }
         }
         fat {
+            dimension "abi"
             ndk {
                 abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
             }
