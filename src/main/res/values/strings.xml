@@ -13,6 +13,8 @@
     <string name="split_tunnel_enable">Enable Split Tunneling</string>
     <string name="split_tunnel_mode_whitelist">Whitelist (only selected apps via VPN)</string>
     <string name="split_tunnel_mode_blacklist">Blacklist (selected apps bypass VPN)</string>
+    <string name="split_mode_whitelist">Whitelist (only selected apps via VPN)</string>
+    <string name="split_mode_blacklist">Blacklist (selected apps bypass VPN)</string>
     <string name="split_tunnel_search">Search apps...</string>
     <string name="split_tunnel_saved">Split tunneling saved</string>
 
@@ -23,6 +25,14 @@
     <string name="log_copied">Log copied to clipboard</string>
     <string name="log_cleared">Log cleared</string>
     <string name="log_empty">Log is empty</string>
+
+    <string name="debug_log_enable">Enable detailed diagnostic log</string>
+    <string name="debug_log_refresh">Refresh</string>
+    <string name="debug_log_copy">Copy</string>
+    <string name="debug_log_clear">Clear</string>
+    <string name="debug_log_copied">Log copied to clipboard</string>
+    <string name="debug_log_cleared">Log cleared</string>
+    <string name="debug_log_empty">Log is empty</string>
 
     <string name="backup_export_ok">Settings exported successfully</string>
     <string name="backup_import_ok">Settings imported successfully</string>
@@ -79,9 +89,9 @@
 
     <string name="enable">Enable</string>
     <string name="vpnservice_error_configuration_incomplete">Configuration is incomplete</string>
-    <string name="vpnservice_error_already_running">Can\'t start VPN Service, VPN-Thread is already running</string>
+    <string name="vpnservice_error_already_running">Can't start VPN Service, VPN-Thread is already running</string>
     <string name="vpnservice_error_thread_exited">VPN Thread exited unexpected</string>
-    <string name="vpnservice_error_cant_open_dnssocket">Can\'t open DNS Socket</string>
+    <string name="vpnservice_error_cant_open_dnssocket">Can't open DNS Socket</string>
     <string name="vpnservice_error_handshake_failed">Handshake failed</string>
     <string name="vpnservice_error_unknown_error_code">Unknown Error. Code %d</string>
     <string name="vpnservice_error_unknown_error_string">Unknown Error. Reason: %s</string>
@@ -94,7 +104,8 @@
     <string name="error">Error</string>
     <string name="configitem_description_manage">Configure this Connection Profile</string>
     <string name="pref_title">Connection Configuration</string>
-    <string name="pref_help_default_route">Set default Route for the tunnel device.\nThis means that all the Internet traffic on your device will be redirected through the tunnel.</string>
+    <string name="pref_help_default_route">Set default Route for the tunnel device.
+This means that all the Internet traffic on your device will be redirected through the tunnel.</string>
     <string name="main_create_tunnel">Create DNS Tunnel from Configuration named %s</string>
     <string name="fragment_list_add">New Account</string>
     <string name="main_about">About</string>

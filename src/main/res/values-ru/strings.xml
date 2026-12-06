@@ -13,6 +13,8 @@
     <string name="split_tunnel_enable">Включить раздельное туннелирование</string>
     <string name="split_tunnel_mode_whitelist">Белый список (только выбранные через VPN)</string>
     <string name="split_tunnel_mode_blacklist">Чёрный список (выбранные в обход VPN)</string>
+    <string name="split_mode_whitelist">Белый список (только выбранные через VPN)</string>
+    <string name="split_mode_blacklist">Чёрный список (выбранные в обход VPN)</string>
     <string name="split_tunnel_search">Поиск приложений...</string>
     <string name="split_tunnel_saved">Настройки туннелирования сохранены</string>
 
@@ -23,6 +25,14 @@
     <string name="log_copied">Лог скопирован в буфер обмена</string>
     <string name="log_cleared">Лог очищен</string>
     <string name="log_empty">Журнал пуст</string>
+
+    <string name="debug_log_enable">Включить подробный журнал диагностики</string>
+    <string name="debug_log_refresh">Обновить</string>
+    <string name="debug_log_copy">Копировать</string>
+    <string name="debug_log_clear">Очистить</string>
+    <string name="debug_log_copied">Лог скопирован в буфер обмена</string>
+    <string name="debug_log_cleared">Лог очищен</string>
+    <string name="debug_log_empty">Журнал пуст</string>
 
     <string name="backup_export_ok">Настройки успешно выгружены</string>
     <string name="backup_import_ok">Настройки успешно загружены</string>
