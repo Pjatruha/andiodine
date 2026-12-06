@@ -1,38 +1,95 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">AndIodine</string>
-    <string name="title_activity_pref">Настройки туннеля</string>
+    <string name="app_about">О программе</string>
+
     <string name="menu_main_add">Новый профиль</string>
+    <string name="menu_main_about">О программе</string>
     <string name="menu_main_split_tunnel">Раздельное туннелирование</string>
     <string name="menu_main_debug_log">Журнал диагностики</string>
     <string name="menu_main_export">Выгрузить настройки</string>
     <string name="menu_main_import">Загрузить настройки</string>
-    <string name="menu_main_about">О программе / Лицензия</string>
 
-    <string name="split_tunnel_title">Раздельное туннелирование</string>
     <string name="split_tunnel_enable">Включить раздельное туннелирование</string>
-    <string name="split_mode_whitelist">Белый список (через VPN ТОЛЬКО выбранные)</string>
-    <string name="split_mode_blacklist">Чёрный список (выбранные В ОБХОД VPN)</string>
-    <string name="split_tunnel_search">Поиск приложения...</string>
+    <string name="split_tunnel_mode_whitelist">Белый список (только выбранные через VPN)</string>
+    <string name="split_tunnel_mode_blacklist">Чёрный список (выбранные в обход VPN)</string>
+    <string name="split_tunnel_search">Поиск приложений...</string>
+    <string name="split_tunnel_saved">Настройки туннелирования сохранены</string>
 
-    <string name="debug_log_title">Журнал диагностики</string>
-    <string name="debug_log_enable">Включить подробный лог диагностики</string>
-    <string name="debug_log_refresh">Обновить</string>
-    <string name="debug_log_copy">Копировать</string>
-    <string name="debug_log_clear">Очистить</string>
-    <string name="debug_log_copied">Лог скопирован в буфер обмена</string>
+    <string name="log_enable">Включить подробный журнал диагностики</string>
+    <string name="log_refresh">Обновить</string>
+    <string name="log_copy">Копировать</string>
+    <string name="log_clear">Очистить</string>
+    <string name="log_copied">Лог скопирован в буфер обмена</string>
+    <string name="log_cleared">Лог очищен</string>
+    <string name="log_empty">Журнал пуст</string>
 
     <string name="backup_export_ok">Настройки успешно выгружены</string>
     <string name="backup_import_ok">Настройки успешно загружены</string>
-    <string name="backup_error">Ошибка при работе с файлом</string>
+    <string name="backup_error">Ошибка резервного копирования</string>
 
-    <string name="vpnservice_error_already_running">Туннель уже запущен</string>
-    <string name="vpnservice_error_configuration_incomplete">Неполная конфигурация профиля</string>
-    <string name="vpnservice_error_no_active_network">Нет активного сетевого подключения</string>
-    <string name="vpnservice_error_dns_detect_failed">Не удалось определить IPv4 DNS-сервер</string>
+    <string-array name="pref_entries_nameserver_mode">
+        <item>DNS сети по умолчанию</item>
+        <item>Свой DNS-сервер</item>
+        <item>IP сервера туннеля (10.0.0.1)</item>
+    </string-array>
+
+    <string name="main_description_add_account">Добавить профиль</string>
+    <string name="pref_description_cancel">Отмена</string>
+    <string name="configitem_description_close">Отключить туннель</string>
+
+    <string name="pref_text_password_label">Пароль</string>
+    <string name="pref_text_topdomain_label">Делегированный домен (Top Domain)</string>
+    <string name="pref_text_nameserver_label">DNS-сервер</string>
+    <string name="pref_text_tunnel_nameserver_label">DNS-резолвер туннеля</string>
+    <string name="pref_text_tunnel_nameserver_label_or_empty">DNS-резолвер туннеля (или пусто)</string>
+    <string name="pref_text_nameserver_mode_label">Режим DNS</string>
+    <string name="pref_text_nameserver_address_label">Адрес DNS-сервера</string>
+    <string name="pref_text_name_label">Имя профиля подключения</string>
+    <string name="pref_text_name_label_short">Имя</string>
+    <string name="pref_text_request_type_label">Тип DNS-запросов</string>
+    <string name="pref_text_lazy_mode_label">Режим Lazy (ускорение отклика)</string>
+    <string name="pref_text_default_route_label">Маршрут по умолчанию (Default Route)</string>
+    <string name="pref_text_request_hostname_size_label">Макс. длина запроса (Hostname Size)</string>
+    <string name="pref_text_response_fragment_size_label">Размер фрагмента ответа (Fragment Size)</string>
+    <string name="pref_text_use_default_nameserver">Использовать системный DNS для туннеля</string>
+
+    <string name="pref_help_name">Название этого профиля подключения.</string>
+    <string name="pref_help_topdomain">Делегированный NS-поддомен вашего сервера iodined. Должен совпадать с настройкой на сервере.</string>
+    <string name="pref_help_lazy">Ускоряет передачу данных и снижает задержки. Рекомендуется держать включённым.</string>
+    <string name="pref_help_raw">Попытка прямой отправки UDP-пакетов в обход DNS. При белых списках должно быть выключено.</string>
+    <string name="pref_help_tunnel_nameserver">IP-адрес DNS-резолвера для туннеля. Оставьте пустым для автоматического выбора DNS оператора.</string>
+    <string name="pref_help_password">Пароль сервера iodined (до 32 символов).</string>
+    <string name="pref_help_nameserver_mode">Источник DNS-сервера для открытия сайтов внутри активного туннеля.</string>
+    <string name="pref_help_nameserver">IP-адрес пользовательского DNS-сервера (если выбран режим «Свой DNS-сервер»).</string>
+    <string name="pref_help_request_type">Принудительный выбор типа DNS-запросов (NULL рекомендуется для максимальной скорости).</string>
+    <string name="pref_request_hostname_size">Максимальная длина имени хоста в запросе (от 100 до 255, по умолчанию 255).</string>
+    <string name="pref_response_fragment_size">Размер фрагмента ответа сервера (0 — автоподбор, для мобильных сетей рекомендуется 400).</string>
+
+    <string name="enable">Включить</string>
+    <string name="vpnservice_error_configuration_incomplete">Настройка профиля не завершена</string>
+    <string name="vpnservice_error_already_running">VPN-служба уже запущена</string>
+    <string name="vpnservice_error_thread_exited">Поток VPN неожиданно завершился</string>
     <string name="vpnservice_error_cant_open_dnssocket">Не удалось открыть DNS-сокет</string>
-    <string name="vpnservice_error_handshake_failed">Ошибка рукопожатия DNS-туннеля</string>
-    <string name="vpnservice_error_unknown_error_code">Ошибка подключения (код %d)</string>
-    <string name="vpnservice_error_create_interface_string">Не удалось создать VPN-интерфейс</string>
-    <string name="vpnservice_error_unknown_error_string">Ошибка VPN: %s</string>
+    <string name="vpnservice_error_handshake_failed">Ошибка рукопожатия с сервером</string>
+    <string name="vpnservice_error_unknown_error_code">Неизвестная ошибка. Код %d</string>
+    <string name="vpnservice_error_unknown_error_string">Неизвестная ошибка: %s</string>
+    <string name="vpnservice_error_dns_detect_failed">Не найден рабочий IPv4 DNS-сервер</string>
+    <string name="vpnservice_error_create_interface_string">Не удалось создать виртуальный интерфейс tun</string>
+    <string name="vpnservice_error_no_active_network">Нет активного сетевого подключения</string>
+
+    <string name="idle">Отключено</string>
+    <string name="warning">Внимание</string>
+    <string name="error">Ошибка</string>
+    <string name="configitem_description_manage">Настроить профиль подключения</string>
+    <string name="pref_title">Настройки подключения</string>
+    <string name="pref_help_default_route">Направлять весь интернет-трафик устройства через DNS-туннель.</string>
+    <string name="main_create_tunnel">Запустить DNS-туннель для профиля «%s»?</string>
+    <string name="fragment_list_add">Новый профиль</string>
+    <string name="main_about">О программе</string>
+    <string name="pref_delete">Удалить</string>
+    <string name="close">Отключить</string>
+    <string name="connect">Подключение...</string>
+    <string name="disconnect">Отключение...</string>
+    <string name="vpnservice_connected_with_info">Подключено: %1$s/%2$d MTU: %3$d</string>
 </resources>
