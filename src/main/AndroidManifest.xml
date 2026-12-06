@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+<manifest xmlns:android="http://android.com"
     package="org.xapek.andiodine"
-    android:versionCode="108"
+    android:versionCode="8"
     android:versionName="1.8-ru-mod">
+
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
     <application
-        android:allowBackup="true"
-        android:icon="@drawable/ic_launcher"
+        android:allowBackup="false"
+        android:icon="@drawable/logo"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.DeviceDefault.Light.DarkActionBar">
+        android:logo="@drawable/logo">
 
         <activity
-            android:name=".IodineMain"
-            android:label="@string/app_name">
+            android:name="org.xapek.andiodine.IodineMain"
+            android:label="@string/app_name"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -25,21 +27,24 @@
         </activity>
 
         <activity
-            android:name=".IodinePref"
-            android:label="@string/title_activity_pref" />
+            android:name="org.xapek.andiodine.IodinePref"
+            android:label="@string/pref_title"
+            android:launchMode="singleTop"
+            android:logo="@drawable/logo" />
 
         <activity
-            android:name=".AppListActivity"
-            android:label="@string/split_tunnel_title" />
+            android:name="org.xapek.andiodine.AppListActivity"
+            android:label="@string/menu_main_split_tunnel"
+            android:logo="@drawable/logo" />
 
         <activity
-            android:name=".DebugLogActivity"
-            android:label="@string/debug_log_title" />
+            android:name="org.xapek.andiodine.DebugLogActivity"
+            android:label="@string/menu_main_debug_log"
+            android:logo="@drawable/logo" />
 
         <service
             android:name=".IodineVpnService"
-            android:permission="android.permission.BIND_VPN_SERVICE"
-            android:exported="false">
+            android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
