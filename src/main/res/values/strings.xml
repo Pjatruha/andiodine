@@ -89,9 +89,9 @@
 
     <string name="enable">Enable</string>
     <string name="vpnservice_error_configuration_incomplete">Configuration is incomplete</string>
-    <string name="vpnservice_error_already_running">Can't start VPN Service, VPN-Thread is already running</string>
+    <string name="vpnservice_error_already_running">Can\'t start VPN Service, VPN-Thread is already running</string>
     <string name="vpnservice_error_thread_exited">VPN Thread exited unexpected</string>
-    <string name="vpnservice_error_cant_open_dnssocket">Can't open DNS Socket</string>
+    <string name="vpnservice_error_cant_open_dnssocket">Can\'t open DNS Socket</string>
     <string name="vpnservice_error_handshake_failed">Handshake failed</string>
     <string name="vpnservice_error_unknown_error_code">Unknown Error. Code %d</string>
     <string name="vpnservice_error_unknown_error_string">Unknown Error. Reason: %s</string>
@@ -104,8 +104,7 @@
     <string name="error">Error</string>
     <string name="configitem_description_manage">Configure this Connection Profile</string>
     <string name="pref_title">Connection Configuration</string>
-    <string name="pref_help_default_route">Set default Route for the tunnel device.
-This means that all the Internet traffic on your device will be redirected through the tunnel.</string>
+    <string name="pref_help_default_route">Set default Route for the tunnel device.\nThis means that all the Internet traffic on your device will be redirected through the tunnel.</string>
     <string name="main_create_tunnel">Create DNS Tunnel from Configuration named %s</string>
     <string name="fragment_list_add">New Account</string>
     <string name="main_about">About</string>
