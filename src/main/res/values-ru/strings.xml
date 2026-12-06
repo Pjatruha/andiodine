@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AndIodine</string>
+    <string name="title_activity_pref">Настройки туннеля</string>
+    <string name="menu_main_add">Новый профиль</string>
+    <string name="menu_main_split_tunnel">Раздельное туннелирование</string>
+    <string name="menu_main_debug_log">Журнал диагностики</string>
+    <string name="menu_main_export">Выгрузить настройки</string>
+    <string name="menu_main_import">Загрузить настройки</string>
+    <string name="menu_main_about">О программе / Лицензия</string>
+
+    <string name="split_tunnel_title">Раздельное туннелирование</string>
+    <string name="split_tunnel_enable">Включить раздельное туннелирование</string>
+    <string name="split_mode_whitelist">Белый список (через VPN ТОЛЬКО выбранные)</string>
+    <string name="split_mode_blacklist">Чёрный список (выбранные В ОБХОД VPN)</string>
+    <string name="split_tunnel_search">Поиск приложения...</string>
+
+    <string name="debug_log_title">Журнал диагностики</string>
+    <string name="debug_log_enable">Включить подробный лог диагностики</string>
+    <string name="debug_log_refresh">Обновить</string>
+    <string name="debug_log_copy">Копировать</string>
+    <string name="debug_log_clear">Очистить</string>
+    <string name="debug_log_copied">Лог скопирован в буфер обмена</string>
+
+    <string name="backup_export_ok">Настройки успешно выгружены</string>
+    <string name="backup_import_ok">Настройки успешно загружены</string>
+    <string name="backup_error">Ошибка при работе с файлом</string>
+
+    <string name="vpnservice_error_already_running">Туннель уже запущен</string>
+    <string name="vpnservice_error_configuration_incomplete">Неполная конфигурация профиля</string>
+    <string name="vpnservice_error_no_active_network">Нет активного сетевого подключения</string>
+    <string name="vpnservice_error_dns_detect_failed">Не удалось определить IPv4 DNS-сервер</string>
+    <string name="vpnservice_error_cant_open_dnssocket">Не удалось открыть DNS-сокет</string>
+    <string name="vpnservice_error_handshake_failed">Ошибка рукопожатия DNS-туннеля</string>
+    <string name="vpnservice_error_unknown_error_code">Ошибка подключения (код %d)</string>
+    <string name="vpnservice_error_create_interface_string">Не удалось создать VPN-интерфейс</string>
+    <string name="vpnservice_error_unknown_error_string">Ошибка VPN: %s</string>
+</resources>

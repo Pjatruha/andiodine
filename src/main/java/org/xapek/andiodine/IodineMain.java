@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.widget.Toast;
 
 import org.xapek.andiodine.config.ConfigDatabase;
 
@@ -18,6 +19,9 @@ import java.util.Scanner;
 
 public class IodineMain extends Activity {
     private static final String TAG = "MAIN";
+    private static final int REQ_EXPORT_JSON = 4001;
+    private static final int REQ_IMPORT_JSON = 4002;
+
     private ConfigDatabase mConfigDatabase;
 
     private final FragmentList fragmentList = new FragmentList();
@@ -37,8 +41,8 @@ public class IodineMain extends Activity {
                 ft.replace(R.id.main_fragment_status, fragmentList);
                 ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE);
                 ft.commit();
-            } else if (IodineVpnService.ACTION_STATUS_CONNECT.equals(intent.getAction()) 
-            		|| IodineVpnService.ACTION_STATUS_CONNECTED.equals(intent.getAction())) {
+            } else if (IodineVpnService.ACTION_STATUS_CONNECT.equals(intent.getAction())
+                    || IodineVpnService.ACTION_STATUS_CONNECTED.equals(intent.getAction())) {
                 FragmentTransaction ft = getFragmentManager().beginTransaction();
                 ft.replace(R.id.main_fragment_status, fragmentStatus);
                 ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE);
@@ -46,7 +50,6 @@ public class IodineMain extends Activity {
             }
         }
     };
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,24 +69,24 @@ public class IodineMain extends Activity {
 
     @Override
     protected void onResume() {
-    	super.onResume();
-    	IntentFilter intentFilterStatusUpdates = new IntentFilter();
+        super.onResume();
+        IntentFilter intentFilterStatusUpdates = new IntentFilter();
         intentFilterStatusUpdates.addAction(IodineVpnService.ACTION_STATUS_CONNECT);
         intentFilterStatusUpdates.addAction(IodineVpnService.ACTION_STATUS_CONNECTED);
         intentFilterStatusUpdates.addAction(IodineVpnService.ACTION_STATUS_ERROR);
         intentFilterStatusUpdates.addAction(IodineVpnService.ACTION_STATUS_IDLE);
         registerReceiver(broadcastReceiverStatusUpdates, intentFilterStatusUpdates);
-        
+
         Log.d(TAG, "Request CONTROL_UPDATE");
         sendBroadcast(new Intent(IodineVpnService.ACTION_CONTROL_UPDATE));
     }
-    
+
     @Override
     protected void onPause() {
         unregisterReceiver(broadcastReceiverStatusUpdates);
-    	super.onPause();
+        super.onPause();
     }
-    
+
     @Override
     protected void onDestroy() {
         mConfigDatabase.close();
@@ -92,21 +95,59 @@ public class IodineMain extends Activity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.menu_main_split_tunnel) {
+        int id = item.getItemId();
+        if (id == R.id.menu_main_split_tunnel) {
             startActivity(new Intent(this, AppListActivity.class));
             return true;
-        } else if (item.getItemId() == R.id.menu_main_about) {
+        } else if (id == R.id.menu_main_debug_log) {
+            startActivity(new Intent(this, DebugLogActivity.class));
+            return true;
+        } else if (id == R.id.menu_main_export) {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, "andiodine_backup.json");
+            startActivityForResult(intent, REQ_EXPORT_JSON);
+            return true;
+        } else if (id == R.id.menu_main_import) {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(intent, REQ_IMPORT_JSON);
+            return true;
+        } else if (id == R.id.menu_main_about) {
             Scanner scanner = new Scanner(getResources().openRawResource(R.raw.license));
             scanner.useDelimiter("\\A");
-            new AlertDialog.Builder(IodineMain.this)//
-                    .setMessage(scanner.next()) //
-                    .setCancelable(true)//
-                    .create() //
+            new AlertDialog.Builder(IodineMain.this)
+                    .setMessage(scanner.next())
+                    .setCancelable(true)
+                    .create()
                     .show();
             scanner.close();
-        } else if (item.getItemId() == R.id.menu_main_add) {
+            return true;
+        } else if (id == R.id.menu_main_add) {
             startActivity(new Intent(this, IodinePref.class));
+            return true;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            if (requestCode == REQ_EXPORT_JSON) {
+                SettingsBackupManager.exportToUri(this, data.getData());
+                Toast.makeText(this, R.string.backup_export_ok, Toast.LENGTH_SHORT).show();
+            } else if (requestCode == REQ_IMPORT_JSON) {
+                SettingsBackupManager.importFromUri(this, data.getData());
+                Toast.makeText(this, R.string.backup_import_ok, Toast.LENGTH_SHORT).show();
+                recreate();
+            }
+        } catch (Exception e) {
+            AppLogger.logForce(this, "Ошибка импорта/экспорта: " + e.getMessage());
+            Toast.makeText(this, getString(R.string.backup_error) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 }

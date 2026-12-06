@@ -1,17 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-
     <item
-            android:id="@+id/menu_main_split_tunnel"
-            android:showAsAction="never"
-            android:title="@string/menu_split_tunnel">
-    </item>
-
+        android:id="@+id/menu_main_add"
+        android:title="@string/menu_main_add"
+        android:showAsAction="ifRoom" />
     <item
-            android:id="@+id/menu_main_about"
-            android:icon="@drawable/action_help"
-            android:showAsAction="never"
-            android:title="@string/main_about">
-    </item>
-
+        android:id="@+id/menu_main_split_tunnel"
+        android:title="@string/menu_main_split_tunnel"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/menu_main_debug_log"
+        android:title="@string/menu_main_debug_log"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/menu_main_export"
+        android:title="@string/menu_main_export"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/menu_main_import"
+        android:title="@string/menu_main_import"
+        android:showAsAction="never" />
+    <item
+        android:id="@+id/menu_main_about"
+        android:title="@string/menu_main_about"
+        android:showAsAction="never" />
 </menu>

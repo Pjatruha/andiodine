@@ -9,7 +9,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -18,6 +17,8 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 
 import java.util.ArrayList;
@@ -30,6 +31,7 @@ import java.util.Set;
 public class AppListActivity extends Activity {
     public static final String PREFS_NAME = "SplitTunnelPrefs";
     public static final String KEY_ENABLED = "split_tunnel_enabled";
+    public static final String KEY_MODE = "split_tunnel_mode"; // "whitelist" or "blacklist"
     public static final String KEY_PACKAGES = "allowed_packages";
 
     private SharedPreferences prefs;
@@ -52,6 +54,7 @@ public class AppListActivity extends Activity {
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         selectedPackages = new HashSet<String>(prefs.getStringSet(KEY_PACKAGES, new HashSet<String>()));
         boolean enabled = prefs.getBoolean(KEY_ENABLED, false);
+        String currentMode = prefs.getString(KEY_MODE, "whitelist");
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -65,9 +68,40 @@ public class AppListActivity extends Activity {
             @Override
             public void onClick(View v) {
                 prefs.edit().putBoolean(KEY_ENABLED, enableCheck.isChecked()).apply();
+                AppLogger.log(AppListActivity.this, "Split Tunneling enabled=" + enableCheck.isChecked());
             }
         });
         root.addView(enableCheck);
+
+        RadioGroup modeGroup = new RadioGroup(this);
+        modeGroup.setOrientation(RadioGroup.VERTICAL);
+
+        final RadioButton rbWhitelist = new RadioButton(this);
+        rbWhitelist.setId(2001);
+        rbWhitelist.setText(R.string.split_mode_whitelist);
+
+        final RadioButton rbBlacklist = new RadioButton(this);
+        rbBlacklist.setId(2002);
+        rbBlacklist.setText(R.string.split_mode_blacklist);
+
+        modeGroup.addView(rbWhitelist);
+        modeGroup.addView(rbBlacklist);
+
+        if ("blacklist".equals(currentMode)) {
+            rbBlacklist.setChecked(true);
+        } else {
+            rbWhitelist.setChecked(true);
+        }
+
+        modeGroup.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(RadioGroup group, int checkedId) {
+                String mode = (checkedId == 2002) ? "blacklist" : "whitelist";
+                prefs.edit().putString(KEY_MODE, mode).apply();
+                AppLogger.log(AppListActivity.this, "Split Tunneling mode=" + mode);
+            }
+        });
+        root.addView(modeGroup);
 
         EditText searchBox = new EditText(this);
         searchBox.setHint(R.string.split_tunnel_search);
