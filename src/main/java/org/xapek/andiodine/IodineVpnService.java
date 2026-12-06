@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -21,7 +23,9 @@ import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class IodineVpnService extends VpnService implements Runnable {
     private class IodineVpnException extends Exception {
@@ -37,7 +41,6 @@ public class IodineVpnService extends VpnService implements Runnable {
     }
 
     private static final String TAG = "VPN_SERVICE";
-
     public static IodineVpnService instance = null;
 
     public static final String EXTRA_CONFIGURATION_ID = "configuration_id";
@@ -70,20 +73,17 @@ public class IodineVpnService extends VpnService implements Runnable {
                     setStatus(ACTION_STATUS_ERROR, -1L, getString(R.string.vpnservice_error_already_running));
                     return;
                 }
-
                 long configurationId = intent.getLongExtra(EXTRA_CONFIGURATION_ID, -1);
                 if (configurationId == -1L) {
                     setStatus(ACTION_STATUS_ERROR, -1L, getString(R.string.vpnservice_error_configuration_incomplete));
                     return;
                 }
-
                 mConfiguration = configDatabase.selectById(configurationId);
                 if (mConfiguration == null) {
                     setStatus(ACTION_STATUS_ERROR, configurationId,
                             getString(R.string.vpnservice_error_configuration_incomplete));
                     return;
                 }
-
                 mThread = new Thread(IodineVpnService.this, IodineVpnService.class.getName());
                 mThread.start();
             }
@@ -98,9 +98,7 @@ public class IodineVpnService extends VpnService implements Runnable {
     public void onCreate() {
         super.onCreate();
         instance = this;
-
         configDatabase = new ConfigDatabase(this);
-
         IntentFilter filterInterruptAction = new IntentFilter();
         filterInterruptAction.addAction(ACTION_CONTROL_CONNECT);
         filterInterruptAction.addAction(ACTION_CONTROL_DISCONNECT);
@@ -119,7 +117,6 @@ public class IodineVpnService extends VpnService implements Runnable {
             setStatus(ACTION_STATUS_DISCONNECT, mConfiguration.getId(), null);
         else
             setStatus(ACTION_STATUS_IDLE, null, null);
-
         if (mThread != null) {
             mThread.interrupt();
             IodineClient.tunnelInterrupt();
@@ -154,7 +151,6 @@ public class IodineVpnService extends VpnService implements Runnable {
         Log.d(TAG, "Send status: " + currentActionStatus);
         if (currentActionStatus != null) {
             Intent intent = new Intent(currentActionStatus);
-
             if (currentConfigurationId != null) {
                 intent.putExtra(EXTRA_CONFIGURATION_ID, currentConfigurationId);
             }
@@ -171,12 +167,10 @@ public class IodineVpnService extends VpnService implements Runnable {
         ConnectivityManager cm =
                 (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return null;
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             Network net = cm.getActiveNetwork();
             if (net != null) return net;
         }
-
         NetworkInfo defaultNetworkInfo = cm.getActiveNetworkInfo();
         for (Network n : cm.getAllNetworks()) {
             NetworkInfo info = cm.getNetworkInfo(n);
@@ -197,7 +191,6 @@ public class IodineVpnService extends VpnService implements Runnable {
 
             String tunnelNameserver = "";
             mActiveNetwork = null;
-
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                 ConnectivityManager cm =
                         (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
@@ -233,8 +226,8 @@ public class IodineVpnService extends VpnService implements Runnable {
                 Log.e(TAG, "No valid IPv4 name servers detected. Aborting...");
                 return;
             }
-            Log.d(TAG, "using name server: " + tunnelNameserver);
 
+            Log.d(TAG, "using name server: " + tunnelNameserver);
             String password = "";
             if (!"".equals(mConfiguration.getPassword())) {
                 password = mConfiguration.getPassword();
@@ -274,7 +267,6 @@ public class IodineVpnService extends VpnService implements Runnable {
             setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
         } catch (IodineVpnException e) {
             e.printStackTrace();
-
             setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(),
                     String.format(getString(R.string.vpnservice_error_unknown_error_string), e.getMessage()));
         } finally {
@@ -294,6 +286,23 @@ public class IodineVpnService extends VpnService implements Runnable {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1 && mActiveNetwork != null) {
             b.setUnderlyingNetworks(new Network[]{mActiveNetwork});
+        }
+
+        // Apply Per-App Split Tunneling (API 21+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            SharedPreferences prefs = getSharedPreferences(AppListActivity.PREFS_NAME, Context.MODE_PRIVATE);
+            boolean splitEnabled = prefs.getBoolean(AppListActivity.KEY_ENABLED, false);
+            if (splitEnabled) {
+                Set<String> allowed = prefs.getStringSet(AppListActivity.KEY_PACKAGES, new HashSet<String>());
+                for (String pkg : allowed) {
+                    try {
+                        b.addAllowedApplication(pkg);
+                        Log.d(TAG, "Split tunnel allowed app: " + pkg);
+                    } catch (PackageManager.NameNotFoundException e) {
+                        Log.w(TAG, "Split tunnel app not found: " + pkg);
+                    }
+                }
+            }
         }
 
         String ip = IodineClient.getIp();
@@ -321,6 +330,7 @@ public class IodineVpnService extends VpnService implements Runnable {
         } catch (UnknownHostException e) {
             throw new IodineVpnException("Server sent invalid IP", e);
         }
+
         try {
             switch (mConfiguration.getNameserverMode()) {
                 case LEAVE_DEFAULT:
@@ -355,8 +365,7 @@ public class IodineVpnService extends VpnService implements Runnable {
         } catch (Exception e) {
             String msg = e.getMessage() != null ? e.getMessage() : e.toString();
             if (msg.contains("fwmark") || msg.contains("iptables")) {
-                throw new IodineVpnException(
-                        "Error while creating interface, please check issue #9 at github.com");
+                throw new IodineVpnException("Error while creating interface, please check issue #9 at github.com");
             } else {
                 throw new IodineVpnException("Error while creating interface: " + msg);
             }
@@ -365,14 +374,12 @@ public class IodineVpnService extends VpnService implements Runnable {
         int tun_fd = parcelFD.detachFd();
 
         setStatus(ACTION_STATUS_CONNECTED, mConfiguration.getId(), null);
-
         Log.d(TAG, "Tunnel active");
         IodineClient.tunnel(tun_fd);
         try {
             ParcelFileDescriptor.adoptFd(tun_fd).close();
         } catch (IOException e) {
-            throw new IodineVpnException(
-                    "Failed to close fd after tunnel exited");
+            throw new IodineVpnException("Failed to close fd after tunnel exited");
         }
     }
 }

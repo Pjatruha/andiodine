@@ -28,20 +28,17 @@ public class IodineMain extends Activity {
         public void onReceive(Context context, Intent intent) {
             Log.d(TAG, "Got intent: " + intent);
             if (IodineVpnService.ACTION_STATUS_ERROR.equals(intent.getAction())) {
-                // Switch to List of Configurations Fragment
                 FragmentTransaction ft = getFragmentManager().beginTransaction();
                 ft.replace(R.id.main_fragment_status, fragmentList);
                 ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE);
                 ft.commit();
             } else if (IodineVpnService.ACTION_STATUS_IDLE.equals(intent.getAction())) {
-                // Switch to List of Configurations Fragment
                 FragmentTransaction ft = getFragmentManager().beginTransaction();
                 ft.replace(R.id.main_fragment_status, fragmentList);
                 ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE);
                 ft.commit();
             } else if (IodineVpnService.ACTION_STATUS_CONNECT.equals(intent.getAction()) 
             		|| IodineVpnService.ACTION_STATUS_CONNECTED.equals(intent.getAction())) {
-                // Switch to Status Fragment
                 FragmentTransaction ft = getFragmentManager().beginTransaction();
                 ft.replace(R.id.main_fragment_status, fragmentStatus);
                 ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE);
@@ -95,7 +92,10 @@ public class IodineMain extends Activity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == R.id.menu_main_about) {
+        if (item.getItemId() == R.id.menu_main_split_tunnel) {
+            startActivity(new Intent(this, AppListActivity.class));
+            return true;
+        } else if (item.getItemId() == R.id.menu_main_about) {
             Scanner scanner = new Scanner(getResources().openRawResource(R.raw.license));
             scanner.useDelimiter("\\A");
             new AlertDialog.Builder(IodineMain.this)//

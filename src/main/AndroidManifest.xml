@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="org.xapek.andiodine"
-          android:versionCode="6"
-          android:versionName="1.6">
+          android:versionCode="7"
+          android:versionName="1.7-split">
 
     <uses-sdk
-            android:minSdkVersion="14"
-            android:targetSdkVersion="16"/>
+            android:minSdkVersion="21"
+            android:targetSdkVersion="28"/>
 
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
 
     <application
             android:allowBackup="false"
@@ -30,6 +31,11 @@
                 android:name="org.xapek.andiodine.IodinePref"
                 android:label="@string/pref_title"
                 android:launchMode="singleTop"
+                android:logo="@drawable/logo">
+        </activity>
+        <activity
+                android:name="org.xapek.andiodine.AppListActivity"
+                android:label="@string/menu_split_tunnel"
                 android:logo="@drawable/logo">
         </activity>
 

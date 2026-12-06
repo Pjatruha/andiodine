@@ -3,6 +3,10 @@
 
     <string name="app_name">AndIodine</string>
     <string name="app_about">About</string>
+    <string name="menu_split_tunnel">Split Tunneling (Apps)</string>
+    <string name="split_tunnel_enable">Enable Per-App VPN (only selected apps)</string>
+    <string name="split_tunnel_search">Search apps...</string>
+    <string name="split_tunnel_saved">Split tunneling saved</string>
 
     <string-array name="pref_entries_dnstype">
         <item>autodetect</item>
