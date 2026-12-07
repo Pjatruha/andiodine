@@ -64,7 +64,6 @@ public class FragmentStatus extends Fragment {
         public void onReceive(Context context, Intent intent) {
             if (IodineClient.ACTION_LOG_MESSAGE.equals(intent.getAction())) {
                 final String newLogEntry = intent.getStringExtra(IodineClient.EXTRA_MESSAGE);
-                AppLogger.logNative(context, newLogEntry);
                 if (!".".equals(newLogEntry))
                     mLogmessages.append("\n");
                 mLogmessages.append(newLogEntry);
