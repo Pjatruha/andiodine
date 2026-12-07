@@ -15,18 +15,18 @@ import java.util.Locale;
 
 public class AppLogger {
     private static final String PREFS_NAME = "andiodine_prefs";
-    private static final String KEY_LOG_ENABLED = "debug_log_enabled";
+    public static final String KEY_DEBUG_ENABLED = "debug_log_enabled";
     private static final String LOG_FILE_NAME = "andiodine_debug.log";
     private static final long MAX_LOG_SIZE = 256 * 1024; // 256 KB
 
     public static boolean isEnabled(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        return prefs.getBoolean(KEY_LOG_ENABLED, false);
+        return prefs.getBoolean(KEY_DEBUG_ENABLED, false);
     }
 
     public static void setEnabled(Context context, boolean enabled) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putBoolean(KEY_LOG_ENABLED, enabled).apply();
+        prefs.edit().putBoolean(KEY_DEBUG_ENABLED, enabled).apply();
         if (enabled) {
             logForce(context, "=== Подробное диагностическое логирование включено ===");
         }
