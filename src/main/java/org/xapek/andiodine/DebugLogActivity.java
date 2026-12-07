@@ -170,7 +170,7 @@ public class DebugLogActivity extends Activity {
         }
     }
 
-    private void showTargetDialog(String title, String message, String defaultVal, final boolean isPing) {
+    private void showTargetDialog(String title, String message, final String defaultVal, final boolean isPing) {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setText(defaultVal);
