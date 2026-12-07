@@ -1,15 +1,19 @@
 package org.xapek.andiodine;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -102,7 +106,7 @@ public class DebugLogActivity extends Activity {
         btnPing.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                runPingTest();
+                showTargetDialog(getString(R.string.debug_btn_ping), "ya.ru", true);
             }
         });
         btnRow2.addView(btnPing);
@@ -112,7 +116,7 @@ public class DebugLogActivity extends Activity {
         btnSpeed.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                runSpeedTest();
+                showTargetDialog(getString(R.string.debug_btn_speed), "http://10.0.0", false);
             }
         });
         btnRow2.addView(btnSpeed);
@@ -133,6 +137,40 @@ public class DebugLogActivity extends Activity {
         refreshLog();
     }
 
+    private void showTargetDialog(String title, String defaultTarget, final boolean isPing) {
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setText(defaultTarget);
+        input.setSelection(defaultTarget.length());
+
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(pad, pad / 2, pad, 0);
+        container.addView(input);
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(container)
+                .setPositiveButton("OK", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String target = input.getText() != null ? input.getText().toString().trim() : "";
+                        if (target.isEmpty()) return;
+                        if (isPing) {
+                            runPingTest(target);
+                        } else {
+                            if (!target.startsWith("http://") && !target.startsWith("https://")) {
+                                target = "https://" + target;
+                            }
+                            runSpeedTest(target);
+                        }
+                    }
+                })
+                .setNegativeButton(R.string.pref_description_cancel, null)
+                .show();
+    }
+
     private void refreshLog() {
         String text = AppLogger.readLog(this);
         if (text.isEmpty()) {
@@ -148,16 +186,15 @@ public class DebugLogActivity extends Activity {
         });
     }
 
-    private void runPingTest() {
+    private void runPingTest(final String host) {
         btnPing.setEnabled(false);
-        AppLogger.logForce(this, ">>> Запуск теста ПИНГ (до роутера 10.0.0.1 и ya.ru)...");
+        AppLogger.logForce(this, ">>> Запуск теста ПИНГ (" + host + ")...");
         refreshLog();
 
         new Thread(new Runnable() {
             @Override
             public void run() {
-                execPing("10.0.0.1 (Шлюз туннеля)", "10.0.0.1", 3);
-                execPing("ya.ru (Внешний узел)", "ya.ru", 2);
+                execPing(host, 4);
                 AppLogger.logForce(DebugLogActivity.this, ">>> Тест ПИНГ завершён.");
                 runOnUiThread(new Runnable() {
                     @Override
@@ -170,15 +207,8 @@ public class DebugLogActivity extends Activity {
         }).start();
     }
 
-    private void execPing(String label, String host, int count) {
+    private void execPing(String host, int count) {
         try {
-            AppLogger.logForce(this, "Пинг " + label + "...");
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    refreshLog();
-                }
-            });
             java.lang.Process p = Runtime.getRuntime().exec(new String[]{"/system/bin/ping", "-c", String.valueOf(count), "-W", "4", host});
             BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()));
             String line;
@@ -192,26 +222,22 @@ public class DebugLogActivity extends Activity {
             br.close();
             p.waitFor();
             if (!gotOutput) {
-                AppLogger.logForce(this, "  Нет ответа от " + host + " (таймаут или нет соединения)");
+                AppLogger.logForce(this, "  Нет ответа от " + host + " (таймаут или узел недоступен)");
             }
         } catch (Exception e) {
             AppLogger.logForce(this, "  Ошибка пинга " + host + ": " + e.getMessage());
         }
     }
 
-    private void runSpeedTest() {
+    private void runSpeedTest(final String targetUrl) {
         btnSpeed.setEnabled(false);
-        AppLogger.logForce(this, ">>> Запуск замера СКОРОСТИ (скачивание тестового блока ~64 КБ)...");
+        AppLogger.logForce(this, ">>> Запуск замера СКОРОСТИ (" + targetUrl + ", до 64 КБ)...");
         refreshLog();
 
         new Thread(new Runnable() {
             @Override
             public void run() {
-                // Сначала пробуем скачать с локального веб-интерфейса роутера (10.0.0.1), затем с cloudflare.com
-                boolean ok = measureUrl("Внутри туннеля (http://10.0.0.1)", "http://10.0.0.1/", 65536);
-                if (!ok) {
-                    measureUrl("Интернет через туннель (https://cloudflare.com)", "https://cloudflare.com/", 65536);
-                }
+                measureUrl(targetUrl, 65536);
                 AppLogger.logForce(DebugLogActivity.this, ">>> Замер СКОРОСТИ завершён.");
                 runOnUiThread(new Runnable() {
                     @Override
@@ -224,16 +250,9 @@ public class DebugLogActivity extends Activity {
         }).start();
     }
 
-    private boolean measureUrl(String title, String urlStr, int maxBytes) {
+    private void measureUrl(String urlStr, int maxBytes) {
         HttpURLConnection conn = null;
         try {
-            AppLogger.logForce(this, "Тест: " + title + "...");
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    refreshLog();
-                }
-            });
             long tStart = System.currentTimeMillis();
             URL url = new URL(urlStr);
             conn = (HttpURLConnection) url.openConnection();
@@ -242,32 +261,27 @@ public class DebugLogActivity extends Activity {
             conn.setUseCaches(false);
             int code = conn.getResponseCode();
             long tConnect = System.currentTimeMillis() - tStart;
-
-            InputStream is = conn.getInputStream();
-            byte[] buf = new byte[2048];
-            int totalBytes = 0;
-            int n;
-            long tDataStart = System.currentTimeMillis();
-            while ((n = is.read(buf)) != -1) {
-                totalBytes += n;
-                if (totalBytes >= maxBytes) break;
-            }
-            is.close();
-            long elapsedMs = System.currentTimeMillis() - tDataStart;
-            if (elapsedMs <= 0) elapsedMs = 1;
-
-            double kbPerSec = (totalBytes / 1024.0) / (elapsedMs / 1000.0);
-            double kbps = (totalBytes * 8.0 / 1000.0) / (elapsedMs / 1000.0);
-
-            AppLogger.logForce(this, String.format(Locale.US,
-                    "  HTTP %d | Отклик: %d мс | Скачано: %.1f КБ за %.2f с | Скорость: %.2f КБ/с (%.1f Кбит/с)",
-                    code, tConnect, totalBytes / 1024.0, elapsedMs / 1000.0, kbPerSec, kbps));
-            return totalBytes > 0;
-        } catch (Exception e) {
-            AppLogger.logForce(this, "  Ошибка замера (" + title + "): " + e.getMessage());
-            return false;
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
-    }
+InputStream is = conn.getInputStream();
+byte[] buf = new byte[2048];
+int totalBytes = 0;
+int n;
+long tDataStart = System.currentTimeMillis();
+while ((n = is.read(buf)) != -1) {
+totalBytes += n;
+if (totalBytes >= maxBytes) break;
+}
+is.close();
+long elapsedMs = System.currentTimeMillis() - tDataStart;
+if (elapsedMs <= 0) elapsedMs = 1;
+double kbPerSec = (totalBytes / 1024.0) / (elapsedMs / 1000.0);
+double kbps = (totalBytes * 8.0 / 1000.0) / (elapsedMs / 1000.0);
+AppLogger.logForce(this, String.format(Locale.US,
+"  HTTP %d | Отклик: %d мс | Скачано: %.1f КБ за %.2f с | Скорость: %.2f КБ/с (%.1f Кбит/с)",
+code, tConnect, totalBytes / 1024.0, elapsedMs / 1000.0, kbPerSec, kbps));
+} catch (Exception e) {
+AppLogger.logForce(this, "  Ошибка замера (" + urlStr + "): " + e.getMessage());
+} finally {
+if (conn != null) conn.disconnect();
+}
+}
 }
