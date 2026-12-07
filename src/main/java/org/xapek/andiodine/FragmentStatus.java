@@ -35,15 +35,16 @@ public class FragmentStatus extends Fragment {
             if (IodineVpnService.ACTION_STATUS_ERROR.equals(intent.getAction())) {
                 final TextView message = new TextView(context);
                 final String stringMessage = intent.getStringExtra(IodineVpnService.EXTRA_ERROR_MESSAGE);
+                AppLogger.log(context, "ОШИБКА ЭКРАНА СТАТУСА: " + stringMessage);
                 final SpannableString s = new SpannableString(stringMessage);
                 Linkify.addLinks(s, Linkify.WEB_URLS);
                 message.setText(s);
                 message.setMovementMethod(LinkMovementMethod.getInstance());
-                new AlertDialog.Builder(FragmentStatus.this.getActivity())//
-                        .setIcon(R.drawable.error)    //
-                        .setTitle(R.string.error) //
+                new AlertDialog.Builder(FragmentStatus.this.getActivity())
+                        .setIcon(R.drawable.error)
+                        .setTitle(R.string.error)
                         .setView(message)
-                        .create() //
+                        .create()
                         .show();
             } else if (IodineVpnService.ACTION_STATUS_CONNECT.equals(intent.getAction())) {
                 mStatus.setText(R.string.connect);
@@ -63,7 +64,8 @@ public class FragmentStatus extends Fragment {
         public void onReceive(Context context, Intent intent) {
             if (IodineClient.ACTION_LOG_MESSAGE.equals(intent.getAction())) {
                 final String newLogEntry = intent.getStringExtra(IodineClient.EXTRA_MESSAGE);
-                if (!".".equals(newLogEntry)) // Suppress newline for progress indicator'.'
+                AppLogger.logNative(context, newLogEntry);
+                if (!".".equals(newLogEntry))
                     mLogmessages.append("\n");
                 mLogmessages.append(newLogEntry);
                 mScrollview.fullScroll(View.FOCUS_DOWN);

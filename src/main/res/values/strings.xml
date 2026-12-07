@@ -33,6 +33,8 @@
     <string name="debug_log_copied">Log copied to clipboard</string>
     <string name="debug_log_cleared">Log cleared</string>
     <string name="debug_log_empty">Log is empty</string>
+    <string name="debug_btn_ping">Ping</string>
+    <string name="debug_btn_speed">Speed Test</string>
 
     <string name="backup_export_ok">Settings exported successfully</string>
     <string name="backup_import_ok">Settings imported successfully</string>

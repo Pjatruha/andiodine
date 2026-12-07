@@ -33,6 +33,8 @@
     <string name="debug_log_copied">Лог скопирован в буфер обмена</string>
     <string name="debug_log_cleared">Лог очищен</string>
     <string name="debug_log_empty">Журнал пуст</string>
+    <string name="debug_btn_ping">Пинг</string>
+    <string name="debug_btn_speed">Скорость</string>
 
     <string name="backup_export_ok">Настройки успешно выгружены</string>
     <string name="backup_import_ok">Настройки успешно загружены</string>

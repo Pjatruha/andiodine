@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -61,11 +60,21 @@ public class IodineVpnService extends VpnService implements Runnable {
     private IodineConfiguration mConfiguration;
     private Network mActiveNetwork;
 
+    private final BroadcastReceiver nativeLogReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (IodineClient.ACTION_LOG_MESSAGE.equals(intent.getAction())) {
+                String msg = intent.getStringExtra(IodineClient.EXTRA_MESSAGE);
+                AppLogger.logNative(context, msg);
+            }
+        }
+    };
+
     private final BroadcastReceiver broadcastReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (ACTION_CONTROL_DISCONNECT.equals(intent.getAction())) {
-                AppLogger.log(IodineVpnService.this, "Получена команда отключения туннеля");
+                AppLogger.log(context, "Получена команда отключения туннеля");
                 shutdown();
             } else if (ACTION_CONTROL_UPDATE.equals(intent.getAction())) {
                 sendStatus();
@@ -105,6 +114,9 @@ public class IodineVpnService extends VpnService implements Runnable {
         filterInterruptAction.addAction(ACTION_CONTROL_DISCONNECT);
         filterInterruptAction.addAction(ACTION_CONTROL_UPDATE);
         registerReceiver(broadcastReceiver, filterInterruptAction);
+
+        IntentFilter logFilter = new IntentFilter(IodineClient.ACTION_LOG_MESSAGE);
+        registerReceiver(nativeLogReceiver, logFilter);
     }
 
     @Override
@@ -126,7 +138,7 @@ public class IodineVpnService extends VpnService implements Runnable {
 
     @Override
     public void onRevoke() {
-        AppLogger.log(this, "VPN отозван системой (onRevoke)");
+        AppLogger.log(this, "Система Android отозвала права VPN (onRevoke)");
         shutdown();
     }
 
@@ -140,6 +152,10 @@ public class IodineVpnService extends VpnService implements Runnable {
         instance = null;
         configDatabase.close();
         unregisterReceiver(broadcastReceiver);
+        try {
+            unregisterReceiver(nativeLogReceiver);
+        } catch (Exception ignored) {
+        }
     }
 
     private void setStatus(String ACTION_STATUS, Long configurationId, String message) {
@@ -147,7 +163,7 @@ public class IodineVpnService extends VpnService implements Runnable {
         currentConfigurationId = configurationId;
         currentMessage = message;
         if (message != null) {
-            AppLogger.log(this, "Статус [" + ACTION_STATUS + "]: " + message);
+            AppLogger.log(this, "Статус: " + ACTION_STATUS + " | Сообщение: " + message);
         } else {
             AppLogger.log(this, "Статус: " + ACTION_STATUS);
         }
@@ -193,10 +209,20 @@ public class IodineVpnService extends VpnService implements Runnable {
     @Override
     public void run() {
         try {
-            Log.d(TAG, "VPN Thread enter");
-            AppLogger.log(this, "Запуск потока подключения. Домен: " + mConfiguration.getTopDomain());
-            setStatus(ACTION_STATUS_CONNECT, mConfiguration.getId(), null);
+            String topDomain = mConfiguration.getTopDomain() != null ? mConfiguration.getTopDomain().trim() : "";
+            String password = mConfiguration.getPassword() != null ? mConfiguration.getPassword() : "";
+            AppLogger.log(this, "=== Запуск подключения. Профиль: " + mConfiguration.getName() + " | Домен: " + topDomain + " ===");
 
+            if (topDomain.isEmpty() || !topDomain.contains(".")) {
+                AppLogger.log(this, "ДИАГНОСТИКА: Некорректный Top Domain ('" + topDomain + "'). Должен быть делегированный NS-поддомен.");
+            }
+            if (password.isEmpty()) {
+                AppLogger.log(this, "ДИАГНОСТИКА: Поле пароля пустое. Если на сервере задан -P, авторизация будет отклонена.");
+            } else if (password.length() > 32) {
+                AppLogger.log(this, "ДИАГНОСТИКА: Длина пароля " + password.length() + " симв. (>32), сервер обрежет его до 32 символов.");
+            }
+
+            setStatus(ACTION_STATUS_CONNECT, mConfiguration.getId(), null);
             String tunnelNameserver = "";
             mActiveNetwork = null;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -205,16 +231,15 @@ public class IodineVpnService extends VpnService implements Runnable {
                 mActiveNetwork = getActiveNetwork();
                 if (mActiveNetwork == null) {
                     String errorMessage = getString(R.string.vpnservice_error_no_active_network);
+                    AppLogger.log(this, "ОШИБКА СЕТИ: Активный сетевой интерфейс не найден (отключен мобильный интернет/Wi-Fi).");
                     setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
-                    Log.e(TAG, "No active network. Aborting...");
                     return;
                 }
                 LinkProperties prop = cm.getLinkProperties(mActiveNetwork);
                 if (prop != null) {
                     List<InetAddress> servers = prop.getDnsServers();
                     for (InetAddress candidate : servers) {
-                        Log.d(TAG, "detected dns server: " + candidate);
-                        AppLogger.log(this, "Обнаружен системный DNS: " + candidate.getHostAddress());
+                        AppLogger.log(this, "Обнаружен системный DNS сети: " + candidate.getHostAddress());
                         if (candidate instanceof Inet4Address) {
                             tunnelNameserver = candidate.getHostAddress();
                             break;
@@ -224,55 +249,49 @@ public class IodineVpnService extends VpnService implements Runnable {
             } else {
                 tunnelNameserver = IodineClient.getPropertyNetDns1();
             }
-
             if (!"".equals(mConfiguration.getTunnelNameserver())) {
-                tunnelNameserver = mConfiguration.getTunnelNameserver();
-                AppLogger.log(this, "Используется заданный вручную DNS туннеля: " + tunnelNameserver);
+                tunnelNameserver = mConfiguration.getTunnelNameserver().trim();
+                AppLogger.log(this, "Используется заданный вручную DNS-резолвер: " + tunnelNameserver);
             }
-
             if (tunnelNameserver == null || tunnelNameserver.isEmpty()) {
                 String errorMessage = getString(R.string.vpnservice_error_dns_detect_failed);
+                AppLogger.log(this, "ОШИБКА DNS: Не найден IPv4 DNS-сервер в текущей сети.");
                 setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
-                Log.e(TAG, "No valid IPv4 name servers detected. Aborting...");
                 return;
             }
+            AppLogger.log(this, "Старт C-движка libiodine -> NS=" + tunnelNameserver +
+                    ", Raw=" + mConfiguration.getRawMode() +
+                    ", Lazy=" + mConfiguration.getLazyMode() +
+                    ", ReqType=" + mConfiguration.getRequestType().getIodineName() +
+                    ", HostSize=" + mConfiguration.getRequestHostnameSize() +
+                    ", FragSize=" + mConfiguration.getResponseFragmentSize());
 
-            Log.d(TAG, "using name server: " + tunnelNameserver);
-            AppLogger.log(this, "Подключение к NS=" + tunnelNameserver
-                    + ", Raw=" + mConfiguration.getRawMode()
-                    + ", Lazy=" + mConfiguration.getLazyMode()
-                    + ", ReqType=" + mConfiguration.getRequestType().getIodineName()
-                    + ", HostSize=" + mConfiguration.getRequestHostnameSize()
-                    + ", FragSize=" + mConfiguration.getResponseFragmentSize());
-
-            String password = "";
-            if (!"".equals(mConfiguration.getPassword())) {
-                password = mConfiguration.getPassword();
-            }
-
-            int ret = IodineClient.connect(tunnelNameserver, mConfiguration.getTopDomain(), mConfiguration.getRawMode(),
+            int ret = IodineClient.connect(tunnelNameserver, topDomain, mConfiguration.getRawMode(),
                     mConfiguration.getLazyMode(), password, mConfiguration.getRequestHostnameSize(),
                     mConfiguration.getResponseFragmentSize(), mConfiguration.getRequestType().getIodineName());
-
             String errorMessage = "";
             switch (ret) {
                 case 0:
-                    Log.d(TAG, "Handshake successful");
                     AppLogger.log(this, "DNS-рукопожатие успешно завершено (ret=0)");
                     runTunnel();
                     setStatus(ACTION_STATUS_IDLE, null, null);
                     break;
                 case 1:
+                    AppLogger.log(this, "СБОЙ C-ДВИЖКА (ret=1): Не удалось открыть UDP-сокет для DNS.");
                     if (errorMessage.equals(""))
                         errorMessage = getString(R.string.vpnservice_error_cant_open_dnssocket);
+                    setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
+                    break;
                 case 2:
+                    AppLogger.log(this, "СБОЙ РУКОПОЖАТИЯ (ret=2): Сервер отклонил подключение или истёк таймаут. Возможные причины: 1) Неверный пароль; 2) Опечатка в NS-поддомене; 3) Оператор блокирует выбранный тип DNS-запросов (" + mConfiguration.getRequestType().getIodineName() + "); 4) Не настроен проброс порта 53->5353 на роутере.");
                     if (errorMessage.equals(""))
                         errorMessage = getString(R.string.vpnservice_error_handshake_failed);
+                    setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
+                    break;
                 default:
+                    AppLogger.log(this, "СБОЙ C-ДВИЖКА: Неизвестный код возврата ret=" + ret);
                     if (errorMessage.equals(""))
                         errorMessage = String.format(getString(R.string.vpnservice_error_unknown_error_code), ret);
-
-                    AppLogger.log(this, "Ошибка IodineClient.connect, код=" + ret);
                     setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
                     break;
             }
@@ -283,17 +302,17 @@ public class IodineVpnService extends VpnService implements Runnable {
             } else {
                 e.printStackTrace();
             }
-            AppLogger.log(this, "IllegalStateException: " + e.getMessage());
+            AppLogger.log(this, "Исключение IllegalStateException: " + e.getMessage());
             setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(), errorMessage);
         } catch (IodineVpnException e) {
             e.printStackTrace();
-            AppLogger.log(this, "IodineVpnException: " + e.getMessage());
+            AppLogger.log(this, "Ошибка VPN-сервиса: " + e.getMessage());
             setStatus(ACTION_STATUS_ERROR, mConfiguration.getId(),
                     String.format(getString(R.string.vpnservice_error_unknown_error_string), e.getMessage()));
         } finally {
+            AppLogger.dumpNativeLogcat(this);
             mThread = null;
             mConfiguration = null;
-            Log.d(TAG, "VPN Thread exit");
             AppLogger.log(this, "Поток VPN завершил работу");
         }
     }
@@ -301,7 +320,6 @@ public class IodineVpnService extends VpnService implements Runnable {
     private void runTunnel() throws IodineVpnException {
         int dnsFd = IodineClient.getDnsFd();
         boolean protectedOk = protect(dnsFd);
-        Log.d(TAG, "Protected DNS socket fd=" + dnsFd + " result=" + protectedOk);
         AppLogger.log(this, "Защита DNS-сокета fd=" + dnsFd + ", результат=" + protectedOk);
 
         Builder b = new Builder();
@@ -311,42 +329,45 @@ public class IodineVpnService extends VpnService implements Runnable {
             b.setUnderlyingNetworks(new Network[]{mActiveNetwork});
         }
 
-        // Apply Per-App Split Tunneling: Whitelist or Blacklist (API 21+)
+        // Применение Split Tunneling (Белый или Чёрный список)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            SharedPreferences prefs = getSharedPreferences(AppListActivity.PREFS_NAME, Context.MODE_PRIVATE);
-            boolean splitEnabled = prefs.getBoolean(AppListActivity.KEY_ENABLED, false);
+            SharedPreferences prefs = getSharedPreferences("andiodine_prefs", Context.MODE_PRIVATE);
+            boolean splitEnabled = prefs.getBoolean("split_tunnel_enabled", false);
+            String splitMode = prefs.getString("split_tunnel_mode", "whitelist");
+            Set<String> selectedApps = prefs.getStringSet("split_tunnel_apps", new HashSet<String>());
+
             if (splitEnabled) {
-                String mode = prefs.getString(AppListActivity.KEY_MODE, "whitelist");
-                Set<String> packages = prefs.getStringSet(AppListActivity.KEY_PACKAGES, new HashSet<String>());
-                AppLogger.log(this, "Раздельное туннелирование включено: режим=" + mode + ", пакетов=" + packages.size());
-                if ("blacklist".equals(mode)) {
-                    for (String pkg : packages) {
+                AppLogger.log(this, "Раздельное туннелирование включено: режим=" + splitMode + ", пакетов=" + selectedApps.size());
+                if ("blacklist".equals(splitMode)) {
+                    for (String pkg : selectedApps) {
                         try {
                             b.addDisallowedApplication(pkg);
-                            AppLogger.log(this, "Blacklist (исключено из VPN): " + pkg);
-                        } catch (PackageManager.NameNotFoundException e) {
-                            AppLogger.log(this, "Blacklist пакет не найден: " + pkg);
+                            AppLogger.log(this, "Blacklist (в обход VPN): " + pkg);
+                        } catch (Exception e) {
+                            AppLogger.log(this, "Ошибка добавления в Blacklist (" + pkg + "): " + e.getMessage());
                         }
                     }
                 } else {
-                    for (String pkg : packages) {
+                    // В режиме белого списка добавляем само приложение AndIodine, чтобы работали встроенные Пинг и Замер скорости
+                    try {
+                        b.addAllowedApplication(getPackageName());
+                    } catch (Exception ignored) {
+                    }
+                    for (String pkg : selectedApps) {
                         try {
                             b.addAllowedApplication(pkg);
                             AppLogger.log(this, "Whitelist (добавлено в VPN): " + pkg);
-                        } catch (PackageManager.NameNotFoundException e) {
-                            AppLogger.log(this, "Whitelist пакет не найден: " + pkg);
+                        } catch (Exception e) {
+                            AppLogger.log(this, "Ошибка добавления в Whitelist (" + pkg + "): " + e.getMessage());
                         }
                     }
                 }
-            } else {
-                AppLogger.log(this, "Раздельное туннелирование выключено (весь трафик устройства в VPN)");
             }
         }
 
         String ip = IodineClient.getIp();
         int netbits = IodineClient.getNetbits();
         int mtu = IodineClient.getMtu();
-        Log.d(TAG, "Build tunnel for configuration: ip=" + ip + " netbits=" + netbits + " mtu=" + mtu);
         AppLogger.log(this, "Параметры интерфейса tun: IP=" + ip + "/" + netbits + ", MTU=" + mtu);
 
         String[] ipBytesString = ip.split("\\.");
@@ -376,9 +397,8 @@ public class IodineVpnService extends VpnService implements Runnable {
                     AppLogger.log(this, "DNS внутри туннеля: LEAVE_DEFAULT");
                     break;
                 case SET_SERVER_TUNNEL_IP:
-                    String remoteDns = IodineClient.getRemoteIp();
-                    b.addDnsServer(remoteDns);
-                    AppLogger.log(this, "DNS внутри туннеля: SET_SERVER_TUNNEL_IP (" + remoteDns + ")");
+                    b.addDnsServer(IodineClient.getRemoteIp());
+                    AppLogger.log(this, "DNS внутри туннеля: SET_SERVER_TUNNEL_IP (" + IodineClient.getRemoteIp() + ")");
                     break;
                 case SET_CUSTOM:
                     b.addDnsServer(InetAddress.getByName(mConfiguration.getNameserver()));
@@ -393,12 +413,10 @@ public class IodineVpnService extends VpnService implements Runnable {
 
         b.addAddress(hostAddress, netbits);
         if (mConfiguration.getDefaultRoute()) {
-            Log.d(TAG, "Set default route");
             b.addRoute("0.0.0.0", 0);
         }
         b.setMtu(mtu);
 
-        Log.d(TAG, "Build tunnel interface");
         ParcelFileDescriptor parcelFD;
         try {
             parcelFD = b.establish();
@@ -415,9 +433,7 @@ public class IodineVpnService extends VpnService implements Runnable {
         }
 
         int tun_fd = parcelFD.detachFd();
-
         setStatus(ACTION_STATUS_CONNECTED, mConfiguration.getId(), null);
-        Log.d(TAG, "Tunnel active");
         AppLogger.log(this, "Туннель активен (tun_fd=" + tun_fd + ")");
         IodineClient.tunnel(tun_fd);
         try {
