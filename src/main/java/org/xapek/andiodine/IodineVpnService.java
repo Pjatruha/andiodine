@@ -314,8 +314,15 @@ public class IodineVpnService extends VpnService implements Runnable {
             mThread = null;
             mConfiguration = null;
             AppLogger.log(this, "Поток VPN завершил работу");
+            stopSelf();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try { Thread.sleep(300); } catch (InterruptedException ignored) {}
+                    android.os.Process.killProcess(android.os.Process.myPid());
+                }
+            }).start();
         }
-    }
 
     private void runTunnel() throws IodineVpnException {
         int dnsFd = IodineClient.getDnsFd();
