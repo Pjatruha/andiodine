@@ -94,7 +94,12 @@ public class AppLogger {
             StringBuilder sb = new StringBuilder();
             int count = 0;
             while ((line = br.readLine()) != null) {
-                if (line.contains("iodine") || line.contains("IODINE") || line.contains("VPN_SERVICE") || line.contains("client_")) {
+                if ((line.contains("iodine") || line.contains("Iodine") || line.contains("NATIVE"))
+                        && !line.contains("InsetsSourceConsumer")
+                        && !line.contains("MSHandlerLifeCycle")
+                        && !line.contains("ActivityThread")
+                        && !line.contains("LoadedApk")
+                        && !line.contains("secipm")) {
                     sb.append("  ").append(line).append("\n");
                     count++;
                 }
