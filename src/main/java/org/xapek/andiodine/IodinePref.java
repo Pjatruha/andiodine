@@ -105,7 +105,7 @@ public class IodinePref extends org.xapek.andiodine.preferences.PreferenceActivi
                 @Override
                 public void onFocusChange(View v, boolean hasFocus) {
                     if (!hasFocus) {
-                        validateField(index, et);
+                        et.setError(error);
                     }
                 }
             });
