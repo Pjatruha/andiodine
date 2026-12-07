@@ -2,11 +2,10 @@ package org.xapek.andiodine;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -22,11 +21,16 @@ import android.widget.Toast;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.Locale;
 
 public class DebugLogActivity extends Activity {
+    private static final int REQ_SAVE_LOG = 5001;
+
     private TextView tvLog;
     private ScrollView scrollView;
     private Button btnPing;
@@ -53,7 +57,7 @@ public class DebugLogActivity extends Activity {
         });
         root.addView(cbEnable);
 
-        // Первый ряд кнопок: Обновить, Копировать, Очистить
+        // Первый ряд кнопок: Обновить, Сохранить, Очистить
         LinearLayout btnRow1 = new LinearLayout(this);
         btnRow1.setOrientation(LinearLayout.HORIZONTAL);
         btnRow1.setPadding(0, pad / 2, 0, pad / 4);
@@ -69,19 +73,25 @@ public class DebugLogActivity extends Activity {
         });
         btnRow1.addView(btnRefresh);
 
-        Button btnCopy = new Button(this);
-        btnCopy.setText(R.string.debug_log_copy);
-        btnCopy.setOnClickListener(new View.OnClickListener() {
+        Button btnSave = new Button(this);
+        btnSave.setText("Сохранить");
+        btnSave.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("AndIodine Log", tvLog.getText().toString()));
-                    Toast.makeText(DebugLogActivity.this, R.string.debug_log_copied, Toast.LENGTH_SHORT).show();
+                String content = AppLogger.readLog(DebugLogActivity.this);
+                if (content.isEmpty()) {
+                    Toast.makeText(DebugLogActivity.this, R.string.debug_log_empty, Toast.LENGTH_SHORT).show();
+                    return;
                 }
+                String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(new Date());
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("text/plain");
+                intent.putExtra(Intent.EXTRA_TITLE, "andiodine_log_" + stamp + ".txt");
+                startActivityForResult(intent, REQ_SAVE_LOG);
             }
         });
-        btnRow1.addView(btnCopy);
+        btnRow1.addView(btnSave);
 
         Button btnClear = new Button(this);
         btnClear.setText(R.string.debug_log_clear);
@@ -96,7 +106,7 @@ public class DebugLogActivity extends Activity {
         btnRow1.addView(btnClear);
         root.addView(btnRow1);
 
-        // Второй ряд кнопок: Пинг и Замер скорости
+        // Второй ряд кнопок: Пинг и Скорость
         LinearLayout btnRow2 = new LinearLayout(this);
         btnRow2.setOrientation(LinearLayout.HORIZONTAL);
         btnRow2.setPadding(0, 0, 0, pad / 2);
@@ -106,7 +116,7 @@ public class DebugLogActivity extends Activity {
         btnPing.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showTargetDialog(getString(R.string.debug_btn_ping), "ya.ru", true);
+                showTargetDialog("Проверка ПИНГ", "Введите IP или домен (например, ya.ru или 10.0.0.1):", "ya.ru", true);
             }
         });
         btnRow2.addView(btnPing);
@@ -116,7 +126,7 @@ public class DebugLogActivity extends Activity {
         btnSpeed.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showTargetDialog(getString(R.string.debug_btn_speed), "http://10.0.0", false);
+                showTargetDialog("Замер СКОРОСТИ", "Введите URL (например, https://ya.ru или http://10.0.0.1):", "https://ya.ru", false);
             }
         });
         btnRow2.addView(btnSpeed);
@@ -137,26 +147,44 @@ public class DebugLogActivity extends Activity {
         refreshLog();
     }
 
-    private void showTargetDialog(String title, String defaultTarget, final boolean isPing) {
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_SAVE_LOG && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            saveLogToUri(data.getData());
+        }
+    }
+
+    private void saveLogToUri(Uri uri) {
+        try {
+            String content = AppLogger.readLog(this);
+            OutputStream os = getContentResolver().openOutputStream(uri);
+            if (os != null) {
+                os.write(content.getBytes("UTF-8"));
+                os.flush();
+                os.close();
+                Toast.makeText(this, "Журнал сохранён в файл", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Ошибка сохранения: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showTargetDialog(String title, String message, String defaultVal, final boolean isPing) {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        input.setText(defaultTarget);
-        input.setSelection(defaultTarget.length());
-
-        int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        LinearLayout container = new LinearLayout(this);
-        container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(pad, pad / 2, pad, 0);
-        container.addView(input);
+        input.setText(defaultVal);
+        input.setSelection(defaultVal.length());
 
         new AlertDialog.Builder(this)
                 .setTitle(title)
-                .setView(container)
+                .setMessage(message)
+                .setView(input)
                 .setPositiveButton("OK", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
                         String target = input.getText() != null ? input.getText().toString().trim() : "";
-                        if (target.isEmpty()) return;
+                        if (target.isEmpty()) target = defaultVal;
                         if (isPing) {
                             runPingTest(target);
                         } else {
@@ -167,7 +195,7 @@ public class DebugLogActivity extends Activity {
                         }
                     }
                 })
-                .setNegativeButton(R.string.pref_description_cancel, null)
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
@@ -222,45 +250,43 @@ public class DebugLogActivity extends Activity {
             br.close();
             p.waitFor();
             if (!gotOutput) {
-                AppLogger.logForce(this, "  Нет ответа от " + host + " (таймаут или узел недоступен)");
+                AppLogger.logForce(this, "  Нет ответа от " + host + " (таймаут или нет соединения)");
             }
         } catch (Exception e) {
             AppLogger.logForce(this, "  Ошибка пинга " + host + ": " + e.getMessage());
         }
     }
 
-    private void runSpeedTest(final String targetUrl) {
+    private void runSpeedTest(final String urlStr) {
         btnSpeed.setEnabled(false);
-        AppLogger.logForce(this, ">>> Запуск замера СКОРОСТИ (" + targetUrl + ", до 64 КБ)...");
-        refreshLog();
-
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                measureUrl(targetUrl, 65536);
-                AppLogger.logForce(DebugLogActivity.this, ">>> Замер СКОРОСТИ завершён.");
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        btnSpeed.setEnabled(true);
-                        refreshLog();
-                    }
-                });
-            }
-        }).start();
-    }
-
-    private void measureUrl(String urlStr, int maxBytes) {
-        HttpURLConnection conn = null;
-        try {
-            long tStart = System.currentTimeMillis();
-            URL url = new URL(urlStr);
-            conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(10000);
-            conn.setReadTimeout(15000);
-            conn.setUseCaches(false);
-            int code = conn.getResponseCode();
-            long tConnect = System.currentTimeMillis() - tStart;
+AppLogger.logForce(this, ">>> Запуск замера СКОРОСТИ (" + urlStr + ", до 64 КБ)...");
+refreshLog();
+new Thread(new Runnable() {
+@Override
+public void run() {
+measureUrl(urlStr, 65536);
+AppLogger.logForce(DebugLogActivity.this, ">>> Замер СКОРОСТИ завершён.");
+runOnUiThread(new Runnable() {
+@Override
+public void run() {
+btnSpeed.setEnabled(true);
+refreshLog();
+}
+});
+}
+}).start();
+}
+private void measureUrl(String urlStr, int maxBytes) {
+HttpURLConnection conn = null;
+try {
+long tStart = System.currentTimeMillis();
+URL url = new URL(urlStr);
+conn = (HttpURLConnection) url.openConnection();
+conn.setConnectTimeout(10000);
+conn.setReadTimeout(15000);
+conn.setUseCaches(false);
+int code = conn.getResponseCode();
+long tConnect = System.currentTimeMillis() - tStart;
 InputStream is = conn.getInputStream();
 byte[] buf = new byte[2048];
 int totalBytes = 0;
