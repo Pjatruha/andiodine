@@ -374,7 +374,7 @@ String ip = IodineClient.getIp();
 int netbits = IodineClient.getNetbits();
 int mtu = IodineClient.getMtu();
 AppLogger.log(this, "Параметры интерфейса tun: IP=" + ip + "/" + netbits + ", MTU=" + mtu);
-String[] ipBytesString = ip.split("\.");
+String[] ipBytesString = ip.split("\\.");
 if (ipBytesString.length != 4) {
 throw new IodineVpnException("Server sent invalid IP");
 }
