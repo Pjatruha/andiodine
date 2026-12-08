@@ -323,6 +323,7 @@ public class IodineVpnService extends VpnService implements Runnable {
                 }
             }).start();
         }
+    }
 
     private void runTunnel() throws IodineVpnException {
         int dnsFd = IodineClient.getDnsFd();
