@@ -249,7 +249,7 @@ return;
 }
 LinkProperties prop = cm.getLinkProperties(mActiveNetwork);
 if (prop != null) {
-List servers = prop.getDnsServers();
+List<InetAddress> servers = prop.getDnsServers();
 for (InetAddress candidate : servers) {
 AppLogger.log(this, "Обнаружен системный DNS сети: " + candidate.getHostAddress());
 if (candidate instanceof Inet4Address) {
@@ -342,7 +342,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
 SharedPreferences prefs = getSharedPreferences("andiodine_prefs", Context.MODE_PRIVATE);
 boolean splitEnabled = prefs.getBoolean("split_tunnel_enabled", false);
 String splitMode = prefs.getString("split_tunnel_mode", "whitelist");
-Set selectedApps = prefs.getStringSet("split_tunnel_apps", new HashSet());
+Set<String> selectedApps = prefs.getStringSet("split_tunnel_apps", new HashSet<String>());
 if (splitEnabled) {
 AppLogger.log(this, "Раздельное туннелирование включено: режим=" + splitMode + ", пакетов=" + selectedApps.size());
 if ("blacklist".equals(splitMode)) {
