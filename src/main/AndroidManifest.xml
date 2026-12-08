@@ -45,7 +45,6 @@
 
         <service
             android:name=".IodineVpnService"
-            android:process=":vpn"
             android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
