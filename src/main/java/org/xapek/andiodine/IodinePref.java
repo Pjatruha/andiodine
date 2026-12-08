@@ -8,7 +8,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.Toast;
 
 import org.xapek.andiodine.config.ConfigDatabase;
 import org.xapek.andiodine.config.IodineConfiguration;
@@ -105,7 +104,7 @@ public class IodinePref extends org.xapek.andiodine.preferences.PreferenceActivi
                 @Override
                 public void onFocusChange(View v, boolean hasFocus) {
                     if (!hasFocus) {
-                        et.setError(error);
+                        validateField(index, et);
                     }
                 }
             });
@@ -129,12 +128,12 @@ public class IodinePref extends org.xapek.andiodine.preferences.PreferenceActivi
         String error = null;
 
         switch (index) {
-            case 0: // Имя профиля
+            case 0:
                 if (trimmed.isEmpty()) {
                     error = "Укажите имя профиля";
                 }
                 break;
-            case 1: // Top Domain
+            case 1:
                 if (trimmed.isEmpty()) {
                     error = "Укажите делегированный NS-поддомен";
                 } else if (!val.equals(trimmed)) {
@@ -145,24 +144,24 @@ public class IodinePref extends org.xapek.andiodine.preferences.PreferenceActivi
                     error = "Введите ваш реальный NS-поддомен (например, t.domain.org)";
                 }
                 break;
-            case 2: // Пароль
+            case 2:
                 if (!val.equals(trimmed)) {
                     error = "Внимание: есть пробел в начале или конце пароля";
                 } else if (val.length() > 32) {
                     error = "Пароль длиннее 32 символов (сервер обрежет хвост)";
                 }
                 break;
-            case 3: // Tunnel Nameserver
+            case 3:
                 if (!trimmed.isEmpty() && !IPV4_PATTERN.matcher(trimmed).matches()) {
                     error = "Введите корректный IPv4-адрес или оставьте пустым";
                 }
                 break;
-            case 4: // Nameserver
+            case 4:
                 if (!trimmed.isEmpty() && !IPV4_PATTERN.matcher(trimmed).matches()) {
                     error = "Введите корректный IPv4-адрес (например, 10.0.0.1)";
                 }
                 break;
-            case 5: // Request Hostname Size
+            case 5:
                 try {
                     int size = Integer.parseInt(trimmed);
                     if (size < 100 || size > 255) {
@@ -172,7 +171,7 @@ public class IodinePref extends org.xapek.andiodine.preferences.PreferenceActivi
                     error = "Введите число от 100 до 255";
                 }
                 break;
-            case 6: // Response Fragment Size
+            case 6:
                 try {
                     int frag = Integer.parseInt(trimmed);
                     if (frag < 0 || frag > 1400) {
@@ -185,9 +184,6 @@ public class IodinePref extends org.xapek.andiodine.preferences.PreferenceActivi
         }
 
         et.setError(error);
-        if (error != null) {
-            Toast.makeText(this, error, Toast.LENGTH_SHORT).show();
-        }
     }
 
     @Override
