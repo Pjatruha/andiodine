@@ -63,10 +63,10 @@ public class FragmentStatus extends Fragment implements OnClickListener {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_status, container, false);
-        mButtonCancel = (Button) view.findViewById(R.id.status_button_cancel);
+        mButtonCancel = (Button) view.findViewById(R.id.status_cancel);
         mButtonCancel.setOnClickListener(this);
-        mTextViewStatus = (TextView) view.findViewById(R.id.status_textview_status);
-        mLogmessages = (TextView) view.findViewById(R.id.status_textview_logmessages);
+        mTextViewStatus = (TextView) view.findViewById(R.id.status_message);
+        mLogmessages = (TextView) view.findViewById(R.id.status_logmessages);
         mScrollview = (ScrollView) view.findViewById(R.id.status_scrollview);
         return view;
     }
