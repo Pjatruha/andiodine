@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -21,7 +23,6 @@ public class IodineMain extends Activity {
     private static final String TAG = "MAIN";
     private static final int REQ_EXPORT_JSON = 4001;
     private static final int REQ_IMPORT_JSON = 4002;
-
     private ConfigDatabase mConfigDatabase;
 
     private final FragmentList fragmentList = new FragmentList();
@@ -41,8 +42,7 @@ public class IodineMain extends Activity {
                 ft.replace(R.id.main_fragment_status, fragmentList);
                 ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE);
                 ft.commit();
-            } else if (IodineVpnService.ACTION_STATUS_CONNECT.equals(intent.getAction())
-                    || IodineVpnService.ACTION_STATUS_CONNECTED.equals(intent.getAction())) {
+            } else if (IodineVpnService.ACTION_STATUS_CONNECT.equals(intent.getAction()) || IodineVpnService.ACTION_STATUS_CONNECTED.equals(intent.getAction())) {
                 FragmentTransaction ft = getFragmentManager().beginTransaction();
                 ft.replace(R.id.main_fragment_status, fragmentStatus);
                 ft.setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE);
@@ -55,9 +55,7 @@ public class IodineMain extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.main);
-
         mConfigDatabase = new ConfigDatabase(this);
-
         startService(new Intent(this, IodineVpnService.class));
     }
 
@@ -76,7 +74,6 @@ public class IodineMain extends Activity {
         intentFilterStatusUpdates.addAction(IodineVpnService.ACTION_STATUS_ERROR);
         intentFilterStatusUpdates.addAction(IodineVpnService.ACTION_STATUS_IDLE);
         registerReceiver(broadcastReceiverStatusUpdates, intentFilterStatusUpdates);
-
         Log.d(TAG, "Request CONTROL_UPDATE");
         sendBroadcast(new Intent(IodineVpnService.ACTION_CONTROL_UPDATE));
     }
@@ -125,8 +122,20 @@ public class IodineMain extends Activity {
                     .show();
             scanner.close();
             return true;
-        } else if (id == R.id.menu_main_add) {
-            startActivity(new Intent(this, IodinePref.class));
+        } else if (id == R.id.menu_main_exit) {
+            sendBroadcast(new Intent(IodineVpnService.ACTION_CONTROL_DISCONNECT));
+            stopService(new Intent(this, IodineVpnService.class));
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+                finishAndRemoveTask();
+            } else {
+                finish();
+            }
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    android.os.Process.killProcess(android.os.Process.myPid());
+                }
+            }, 400);
             return true;
         }
         return super.onOptionsItemSelected(item);
